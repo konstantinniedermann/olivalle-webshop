@@ -227,6 +227,11 @@ erst auf, wenn die nächste Python-Version erscheint.
 allen Workflows ohne expliziten Pin steuern; das `Dockerfile` bliebe eine zweite
 Stelle. Kein Handlungsdruck, solange alle Stellen gepinnt sind.
 
+**Nachtrag 2026-11-23:** Dieselbe Ursache trifft auch die lokale Entwicklung:
+`make test` (`uv run pytest`) wählt ohne `.python-version` Python 3.15, der Build
+von `watchfiles` bricht ab. Lokal lief die Suite nur mit
+`uv run --python 3.13 --all-extras pytest`. Das spricht für die `.python-version`.
+
 ### 2026-10-08 — Gedrosselter 4-h-Takt lässt dem Uptime-Alarm nur knapp eine Stunde Puffer
 
 **Thema:** Betrieb / externe Dienste
@@ -278,6 +283,30 @@ Kontingent prüfen) oder den Verbrauch der anderen Repos im Blick behalten.
 **Ursprung:** Merge-Review des parallelen Frontends unter `/neu`; besteht unabhängig davon schon in der bisherigen Fassung.
 
 **Einschätzung:** Vorläufig. Zwei Wege: Schriften selbst ausliefern (dann entfällt die Verbindung zu Google) oder die Datenschutzerklärung ergänzen. Der erste Weg ist sauberer; rechtliche Einordnung ist Sache des Inhabers.
+
+### 2026-11-23 — Tests lesen die lokale `.env` mit und laufen darum lokal grün, in der CI rot
+
+**Thema:** CI/CD
+
+**Fundort:** `app/config.py` (`env_file: ".env"`); `tests/conftest.py`; Auslöser waren drei Tests in `tests/test_neu_frontend.py`.
+
+**Beobachtung:** Tests, die auf Rechnung bestellen, brauchen `QR_IBAN`. Lokal kommt der Wert aus `.env`, in der CI fehlt er, die Bestellung endet mit 400. Nach dem Merge von PR #194 stoppte deshalb der Deploy im Job `test`; es brauchte PR #195. Die betroffenen Tests ersetzen die QR-Erzeugung jetzt selbst, das Grundproblem bleibt: Jeder neue Test kann sich unbemerkt auf lokale Einstellungen stützen.
+
+**Ursprung:** Release des parallelen Frontends unter `/neu`.
+
+**Einschätzung:** Vorläufig. Ein Fixture in `conftest.py`, das die Einstellungen für Tests auf feste Werte setzt (oder das Lesen der `.env` unter pytest abschaltet), würde lokal und CI angleichen. Bis dahin hilft ein Gegenlauf mit `QR_IBAN=""` vor dem Merge.
+
+### 2026-11-23 — Paralleles Frontend `/neu`: offene Punkte bis zum Entscheid des Inhabers
+
+**Thema:** Frontend `/neu`
+
+**Fundort:** `templates/neu/`, `static/js/neu.js`, `static/images/neu/`, `docs/adr-index.md`.
+
+**Beobachtung:** Vier Dinge sind bewusst offen geblieben. (1) Solange beide Fassungen bestehen, sind die Kundenvorlagen doppelt zu pflegen; die Rabattcode- und Versandlogik der Kasse liegt als Kopie in `templates/neu/checkout.html` und ist gegen Auseinanderlaufen nicht per Test abgesichert (die Rechtstexte und die Kassenfelder sind es). (2) Für das parallele Frontend gibt es keinen ADR; der Entscheid «alt oder neu» gehört als ADR festgehalten. (3) Die Stimmungsbilder sind KI-generiert und stehen neben den Herkunftstexten; «Symbolbild» steht nur in der Fusszeile und im Alt-Text. (4) Der Test «nur Texte der bestehenden Seite» deckt die Startseite ab, nicht Fusszeile und übrige Seiten. Eine echte Bestellung über `/neu` (v. a. Stripe-Rückkehr) steht noch aus — Testplan Story 16.
+
+**Ursprung:** Zwei Durchgänge `merge-reviewer` vor PR #194.
+
+**Einschätzung:** Vorläufig. Alles hängt am Entscheid des Inhabers: Fällt er, wird eine Fassung entfernt und (1) und (4) erledigen sich; (2) und (3) sind dann zu klären. Verwandt: Issue #184 (langsames Einstiegsbild der bestehenden Seite) entfällt, falls die neue Fassung übernimmt.
 
 ## Erledigt
 
