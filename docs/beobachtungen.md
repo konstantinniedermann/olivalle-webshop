@@ -227,26 +227,10 @@ erst auf, wenn die nächste Python-Version erscheint.
 allen Workflows ohne expliziten Pin steuern; das `Dockerfile` bliebe eine zweite
 Stelle. Kein Handlungsdruck, solange alle Stellen gepinnt sind.
 
-### 2026-10-08 — Gedrosselter 4-h-Takt lässt dem Uptime-Alarm nur knapp eine Stunde Puffer
-
-**Thema:** Betrieb / externe Dienste
-
-**Fundort:** `.github/workflows/monitor.yml` (Cron `41 */4 * * *`);
-Healthchecks.io-Check `olivalle-http-uptime` (Period 4 h, Grace 8 h).
-
-**Beobachtung:** Nachmessung 27.09.–08.10. (37 Läufe, alle erfolgreich): GitHub
-führt statt 6 nur 2–4 geplante Läufe pro Tag aus (im Schnitt ~3,2), Start
-17–232 min nach dem Soll-Slot. Die längste Lücke zwischen zwei Läufen war
-11,2 h (zweimal), der Alarm feuert nach 12 h. Bisher kein Fehlalarm. Im August
-lag die längste Lücke unter dem 10-Minuten-Takt bei 12,4 h. Der Verbrauch
-liegt bei ~100 min/Monat und damit unter den in der ADR angesetzten 180.
-
-**Ursprung:** Geplante Nachmessung des 4-h-Takts nach PR #188.
-
-**Einschätzung:** Vorläufig. Ein Fehlalarm ist auf Dauer wahrscheinlich.
-Billigster Hebel wäre Grace 8 → 10 h im Healthchecks.io-Dashboard (Alarm nach
-spätestens 14 h, keine Actions-Minuten). Mehr Läufe pro Tag kosten wieder
-Minuten. Entscheid steht beim Nutzer aus.
+**Nachtrag 2026-11-23:** Dieselbe Ursache trifft auch die lokale Entwicklung:
+`make test` (`uv run pytest`) wählt ohne `.python-version` Python 3.15, der Build
+von `watchfiles` bricht ab. Lokal lief die Suite nur mit
+`uv run --python 3.13 --all-extras pytest`. Das spricht für die `.python-version`.
 
 ### 2026-10-08 — Geteiltes Actions-Kontingent kann den Monitor von aussen stilllegen
 
@@ -267,6 +251,21 @@ Shop läuft.
 Olivalle kann nur die Folge abfedern (Runbook-Hinweis: bei DOWN erst das
 Kontingent prüfen) oder den Verbrauch der anderen Repos im Blick behalten.
 
+**Nachtrag 2026-12-01 — Gegenbeleg:** Die Billing-API zeigt für dieses Repo in
+keinem Monat einen verrechneten Betrag (`netAmount` 0 im August, September,
+Oktober und November), auch nicht im September, als das Kontingent erschöpft war
+und ein privates Repo darüber hinaus abgerechnet wurde. Im August hätte Olivalle
+mit 847 Minuten zusammen mit dem privaten Repo die 2000 überschritten, verrechnet
+wurde trotzdem nichts. Grund: Das Repo ist öffentlich, und GitHub-gehostete
+Standard-Runner sind für öffentliche Repos kostenlos und zählen nicht gegen das
+Kontingent. Ein erschöpftes Kontingent legt `monitor.yml` damit nicht still.
+Dieselbe Annahme („jeder Lauf kostet eine abgerechnete Minute") steht auch im
+Nachtrag 2026-09-27 von `docs/adr-backup-strategie.md` und im Kommentar von `.github/workflows/monitor.yml` (Z. 3–5; Änderung dort löst einen
+Deploy aus, darum mit der nächsten Code-Änderung bündeln); arc42 §7 ist schon
+korrigiert. Der 4-h-Takt bleibt
+trotzdem sinnvoll, aber dieses Argument trägt ihn nicht. Vorschlag für die
+nächste Auswertung: **Verworfen**, und das ADR richtigstellen.
+
 ### 2026-11-23 — Google Fonts werden geladen, die Datenschutzerklärung erwähnt Google nicht
 
 **Thema:** Betrieb / externe Dienste
@@ -279,6 +278,30 @@ Kontingent prüfen) oder den Verbrauch der anderen Repos im Blick behalten.
 
 **Einschätzung:** Vorläufig. Zwei Wege: Schriften selbst ausliefern (dann entfällt die Verbindung zu Google) oder die Datenschutzerklärung ergänzen. Der erste Weg ist sauberer; rechtliche Einordnung ist Sache des Inhabers.
 
+### 2026-11-23 — Tests lesen die lokale `.env` mit und laufen darum lokal grün, in der CI rot
+
+**Thema:** CI/CD
+
+**Fundort:** `app/config.py` (`env_file: ".env"`); `tests/conftest.py`; Auslöser waren drei Tests in `tests/test_neu_frontend.py`.
+
+**Beobachtung:** Tests, die auf Rechnung bestellen, brauchen `QR_IBAN`. Lokal kommt der Wert aus `.env`, in der CI fehlt er, die Bestellung endet mit 400. Nach dem Merge von PR #194 stoppte deshalb der Deploy im Job `test`; es brauchte PR #195. Die betroffenen Tests ersetzen die QR-Erzeugung jetzt selbst, das Grundproblem bleibt: Jeder neue Test kann sich unbemerkt auf lokale Einstellungen stützen.
+
+**Ursprung:** Release des parallelen Frontends unter `/neu`.
+
+**Einschätzung:** Vorläufig. Ein Fixture in `conftest.py`, das die Einstellungen für Tests auf feste Werte setzt (oder das Lesen der `.env` unter pytest abschaltet), würde lokal und CI angleichen. Bis dahin hilft ein Gegenlauf mit `QR_IBAN=""` vor dem Merge.
+
+### 2026-11-23 — Paralleles Frontend `/neu`: offene Punkte bis zum Entscheid des Inhabers
+
+**Thema:** Frontend `/neu`
+
+**Fundort:** `templates/neu/`, `static/js/neu.js`, `static/images/neu/`, `docs/adr-index.md`.
+
+**Beobachtung:** Vier Dinge sind bewusst offen geblieben. (1) Solange beide Fassungen bestehen, sind die Kundenvorlagen doppelt zu pflegen; die Rabattcode- und Versandlogik der Kasse liegt als Kopie in `templates/neu/checkout.html` und ist gegen Auseinanderlaufen nicht per Test abgesichert (die Rechtstexte und die Kassenfelder sind es). (2) Für das parallele Frontend gibt es keinen ADR; der Entscheid «alt oder neu» gehört als ADR festgehalten. (3) Die Stimmungsbilder sind KI-generiert und stehen neben den Herkunftstexten; «Symbolbild» steht nur in der Fusszeile und im Alt-Text. (4) Der Test «nur Texte der bestehenden Seite» deckt die Startseite ab, nicht Fusszeile und übrige Seiten. Eine echte Bestellung über `/neu` (v. a. Stripe-Rückkehr) steht noch aus — Testplan Story 16.
+
+**Ursprung:** Zwei Durchgänge `merge-reviewer` vor PR #194.
+
+**Einschätzung:** Vorläufig. Alles hängt am Entscheid des Inhabers: Fällt er, wird eine Fassung entfernt und (1) und (4) erledigen sich; (2) und (3) sind dann zu klären. Verwandt: Issue #184 (langsames Einstiegsbild der bestehenden Seite) entfällt, falls die neue Fassung übernimmt.
+
 ## Erledigt
 
 Abgeschlossene Einträge kommen hier eingedampft hin —
@@ -288,3 +311,4 @@ ihren Gegenbeleg. Wächst der Abschnitt, zieht er in eine eigene
 `beobachtungen-archiv.md` um.
 
 - **2026-09-27 — Uptime-Monitor alle 10 Minuten macht den Actions-Verbrauch unplanbar** → gemessen und behoben: drei Monitore in `monitor.yml` zusammengelegt, Takt 4 h. Zahlen und Begründung: `docs/adr-backup-strategie.md`, Nachtrag 2026-09-27.
+- **2026-10-08 — Gedrosselter 4-h-Takt lässt dem Uptime-Alarm nur knapp eine Stunde Puffer** → Doku: eingetreten (7 Fehlalarme vom 23.11. bis 01.12., Lücken bis 18,2 h), Nutzer-Entscheid Grace 8 → 16 h. Zahlen und Begründung: `docs/adr-backup-strategie.md`, Nachtrag 2026-12-01.

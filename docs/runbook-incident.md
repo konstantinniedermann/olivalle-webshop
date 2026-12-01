@@ -115,9 +115,9 @@ gh run list --workflow monitor.yml --limit 5
 2. GitHub Actions-Tab → grüne Runs für den Workflow `Monitoring` (`monitor.yml`).
 3. Healthchecks.io-Dashboard → drei Checks (`litestream-heartbeat`, `http-uptime`, `tls-expiry`) zeigen "up".
 4. Test-Alarm auslösen:
-   - In Healthchecks.io einen Check manuell auf "pause" stellen.
-   - Nach Grace-Period E-Mail-Eingang prüfen.
-   - Check wieder "resume".
+   - Nicht per „pause“: Pausierte Checks verschicken bewusst keine Alarme.
+   - In Healthchecks.io beim Check `olivalle-http-uptime` die Ping-URL kopieren und `curl -fsS <ping-url>/fail` ausführen → DOWN-Mail kommt sofort (keine Grace-Wartezeit).
+   - `gh workflow run monitor.yml` → nächster Erfolgs-Ping setzt den Check auf UP, UP-Mail prüfen.
 
 ---
 
