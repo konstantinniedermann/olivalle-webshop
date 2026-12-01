@@ -124,3 +124,14 @@ Damit wird das im #116-Nachtrag verworfene Argument ("Komplexität nicht lohnend
 - Der 10-Minuten-Cron war für 144 Läufe pro Tag geplant. GitHub führte davon 2–51 pro Tag aus, im September konstant 5–9. Der Verbrauch hing damit an einer Drosselung, die weder zugesichert noch steuerbar ist.
 - Die Grace-Time des Uptime-Checks stand schon auf 6 h. Der 10-Minuten-Takt brachte also keine schnellere Alarmierung. Trotzdem riss die Drosselung sie: im August 8 Lücken über 6 h (längste 12,4 h).
 - Die Jobs selbst dauern 5–12 Sekunden. Zusammengelegt bleibt ein Lauf bei einer abgerechneten Minute.
+
+## Nachtrag 2026-12-01: Grace des Uptime-Checks 8 h → 16 h
+
+**Kontext:** GitHub führt auch den 4-h-Cron von `monitor.yml` nur gedrosselt aus. Bis Oktober lag die längste Lücke zwischen zwei Läufen knapp unter der Alarmgrenze von 12 h (Period 4 h + Grace 8 h). Ab dem 23.11. wurden die Lücken länger: 12,1 h, 12,3 h, 12,5 h, 13,0 h, 14,7 h und 18,2 h. Healthchecks.io meldete im November 7 DOWN-Alarme. Alle waren Fehlalarme: Jeder der 190 Läufe seit Oktober war grün, und der Shop war durchgehend erreichbar.
+
+**Entscheidung:** Grace des Checks `olivalle-http-uptime` von 8 h auf 16 h erhöht, Period bleibt 4 h. Ein Alarm kommt damit, wenn 20 h lang kein Ping ankommt.
+
+**Konsequenzen:**
+- Die längste bisher gemessene Lücke (18,2 h) liegt unter der neuen Grenze. Zugesichert ist das nicht: Die Drosselung bleibt ausserhalb unserer Kontrolle, und eine noch längere Lücke löst wieder einen Fehlalarm aus.
+- Ein echter Ausfall wird später gemeldet, im ungünstigsten Fall nach ~20 h statt nach ~12 h. Das ist akzeptiert, weil das fly-interne Self-Heal Abstürze ohnehin selbst neu startet und eine Reaktion am nächsten Tag für den Shop genügt.
+- Keine zusätzlichen Actions-Minuten, keine Änderung am Workflow.

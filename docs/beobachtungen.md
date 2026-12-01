@@ -232,27 +232,6 @@ Stelle. Kein Handlungsdruck, solange alle Stellen gepinnt sind.
 von `watchfiles` bricht ab. Lokal lief die Suite nur mit
 `uv run --python 3.13 --all-extras pytest`. Das spricht für die `.python-version`.
 
-### 2026-10-08 — Gedrosselter 4-h-Takt lässt dem Uptime-Alarm nur knapp eine Stunde Puffer
-
-**Thema:** Betrieb / externe Dienste
-
-**Fundort:** `.github/workflows/monitor.yml` (Cron `41 */4 * * *`);
-Healthchecks.io-Check `olivalle-http-uptime` (Period 4 h, Grace 8 h).
-
-**Beobachtung:** Nachmessung 27.09.–08.10. (37 Läufe, alle erfolgreich): GitHub
-führt statt 6 nur 2–4 geplante Läufe pro Tag aus (im Schnitt ~3,2), Start
-17–232 min nach dem Soll-Slot. Die längste Lücke zwischen zwei Läufen war
-11,2 h (zweimal), der Alarm feuert nach 12 h. Bisher kein Fehlalarm. Im August
-lag die längste Lücke unter dem 10-Minuten-Takt bei 12,4 h. Der Verbrauch
-liegt bei ~100 min/Monat und damit unter den in der ADR angesetzten 180.
-
-**Ursprung:** Geplante Nachmessung des 4-h-Takts nach PR #188.
-
-**Einschätzung:** Vorläufig. Ein Fehlalarm ist auf Dauer wahrscheinlich.
-Billigster Hebel wäre Grace 8 → 10 h im Healthchecks.io-Dashboard (Alarm nach
-spätestens 14 h, keine Actions-Minuten). Mehr Läufe pro Tag kosten wieder
-Minuten. Entscheid steht beim Nutzer aus.
-
 ### 2026-10-08 — Geteiltes Actions-Kontingent kann den Monitor von aussen stilllegen
 
 **Thema:** Betrieb / externe Dienste
@@ -271,6 +250,19 @@ Shop läuft.
 **Einschätzung:** Vorläufig. Die Ursache liegt ausserhalb dieses Repos.
 Olivalle kann nur die Folge abfedern (Runbook-Hinweis: bei DOWN erst das
 Kontingent prüfen) oder den Verbrauch der anderen Repos im Blick behalten.
+
+**Nachtrag 2026-12-01 — Gegenbeleg:** Die Billing-API zeigt für dieses Repo in
+keinem Monat einen verrechneten Betrag (`netAmount` 0 im August, September,
+Oktober und November), auch nicht im September, als das Kontingent erschöpft war
+und ein privates Repo darüber hinaus abgerechnet wurde. Im August hätte Olivalle
+mit 847 Minuten zusammen mit dem privaten Repo die 2000 überschritten, verrechnet
+wurde trotzdem nichts. Grund: Das Repo ist öffentlich, und GitHub-gehostete
+Standard-Runner sind für öffentliche Repos kostenlos und zählen nicht gegen das
+Kontingent. Ein erschöpftes Kontingent legt `monitor.yml` damit nicht still.
+Dieselbe Annahme („jeder Lauf kostet eine abgerechnete Minute") steht auch im
+Nachtrag 2026-09-27 von `docs/adr-backup-strategie.md` und in `docs/arc42.md` §7. Der 4-h-Takt bleibt
+trotzdem sinnvoll, aber dieses Argument trägt ihn nicht. Vorschlag für die
+nächste Auswertung: **Verworfen**, und das ADR richtigstellen.
 
 ### 2026-11-23 — Google Fonts werden geladen, die Datenschutzerklärung erwähnt Google nicht
 
@@ -317,3 +309,4 @@ ihren Gegenbeleg. Wächst der Abschnitt, zieht er in eine eigene
 `beobachtungen-archiv.md` um.
 
 - **2026-09-27 — Uptime-Monitor alle 10 Minuten macht den Actions-Verbrauch unplanbar** → gemessen und behoben: drei Monitore in `monitor.yml` zusammengelegt, Takt 4 h. Zahlen und Begründung: `docs/adr-backup-strategie.md`, Nachtrag 2026-09-27.
+- **2026-10-08 — Gedrosselter 4-h-Takt lässt dem Uptime-Alarm nur knapp eine Stunde Puffer** → eingetreten (7 Fehlalarme im November, Lücken bis 18,2 h), Nutzer-Entscheid: Grace 8 → 16 h. Zahlen und Begründung: `docs/adr-backup-strategie.md`, Nachtrag 2026-12-01.
