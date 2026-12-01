@@ -260,7 +260,9 @@ wurde trotzdem nichts. Grund: Das Repo ist öffentlich, und GitHub-gehostete
 Standard-Runner sind für öffentliche Repos kostenlos und zählen nicht gegen das
 Kontingent. Ein erschöpftes Kontingent legt `monitor.yml` damit nicht still.
 Dieselbe Annahme („jeder Lauf kostet eine abgerechnete Minute") steht auch im
-Nachtrag 2026-09-27 von `docs/adr-backup-strategie.md` und in `docs/arc42.md` §7. Der 4-h-Takt bleibt
+Nachtrag 2026-09-27 von `docs/adr-backup-strategie.md` und im Kommentar von `.github/workflows/monitor.yml` (Z. 3–5; Änderung dort löst einen
+Deploy aus, darum mit der nächsten Code-Änderung bündeln); arc42 §7 ist schon
+korrigiert. Der 4-h-Takt bleibt
 trotzdem sinnvoll, aber dieses Argument trägt ihn nicht. Vorschlag für die
 nächste Auswertung: **Verworfen**, und das ADR richtigstellen.
 
@@ -309,4 +311,4 @@ ihren Gegenbeleg. Wächst der Abschnitt, zieht er in eine eigene
 `beobachtungen-archiv.md` um.
 
 - **2026-09-27 — Uptime-Monitor alle 10 Minuten macht den Actions-Verbrauch unplanbar** → gemessen und behoben: drei Monitore in `monitor.yml` zusammengelegt, Takt 4 h. Zahlen und Begründung: `docs/adr-backup-strategie.md`, Nachtrag 2026-09-27.
-- **2026-10-08 — Gedrosselter 4-h-Takt lässt dem Uptime-Alarm nur knapp eine Stunde Puffer** → eingetreten (7 Fehlalarme im November, Lücken bis 18,2 h), Nutzer-Entscheid: Grace 8 → 16 h. Zahlen und Begründung: `docs/adr-backup-strategie.md`, Nachtrag 2026-12-01.
+- **2026-10-08 — Gedrosselter 4-h-Takt lässt dem Uptime-Alarm nur knapp eine Stunde Puffer** → Doku: eingetreten (7 Fehlalarme vom 23.11. bis 01.12., Lücken bis 18,2 h), Nutzer-Entscheid Grace 8 → 16 h. Zahlen und Begründung: `docs/adr-backup-strategie.md`, Nachtrag 2026-12-01.
